@@ -281,9 +281,8 @@ class Iface:
                     fcntl.ioctl(skt, SIOCGIFNAME, ifr)
                 except OSError as exc:
                     if exc.errno == errno.ENODEV:
-                        break
-                    else:
-                        raise
+                        continue
+                    raise
                 ifaces.append(ctypes.string_at(ifr.ifr_name).decode("utf-8"))
         return ifaces
 
