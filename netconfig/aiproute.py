@@ -109,6 +109,27 @@ class AIPRoute():
 
         return cache
 
+    def _get_devices(self, kind: str = None) -> list[str]:
+        try:
+            links = self.ipr.get_links()
+        except NetlinkError:
+            return []
+
+        devices = []
+        for link in links:
+            if kind is not None:
+                link_kind = self.get_nested(
+                        ('IFLA_LINKINFO', 'IFLA_INFO_KIND'), link
+                )
+                if link_kind != kind:
+                    continue
+
+            name = link.get_attr('IFLA_IFNAME')
+            if name:
+                devices.append(name)
+
+        return devices
+
     def _delete_device(self, device_name: str) -> None:
         try:
             self.ipr.link('del', ifname=device_name)
@@ -562,6 +583,12 @@ class AIPRoute():
             return await self.loop.run_in_executor(
                     self.executor,
                     partial(self._get_arp_cache, device_id, stale_timeout)
+            )
+
+    async def get_devices(self, kind: str = None) -> list[str]:
+        async with self.lock:
+            return await self.loop.run_in_executor(
+                    self.executor, partial(self._get_devices, kind)
             )
 
     async def flush_rules(self, **kwargs) -> None:
