@@ -58,7 +58,7 @@ class Canbus:
         if not ctrlmode:
             return False
 
-        return bool(ctrlmode.get('flags', 0) & CAN_CTRLMODE_LISTENONLY)
+        return ctrlmode.get('listenonly') == 'on'
 
     def _set_bitrate(self, device_id: int, bitrate: int) -> None:
         try:
@@ -74,16 +74,12 @@ class Canbus:
             ) from exc
 
     def _set_listen_only(self, device_id: int, enabled: bool) -> None:
-        flags = CAN_CTRLMODE_LISTENONLY if enabled else 0
         try:
             self.ipr.link(
                     'set',
                     index=device_id,
                     kind='can',
-                    can_ctrlmode={
-                            'mask': CAN_CTRLMODE_LISTENONLY,
-                            'flags': flags,
-                    },
+                    can_ctrlmode={'listenonly': 'on' if enabled else 'off'},
             )
         except (OSError, NetlinkError) as exc:
             raise RuntimeError(
