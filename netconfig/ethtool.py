@@ -711,3 +711,17 @@ class EthTool:
         settings["tx_msecs"] = ep.tx_msecs
 
         return settings
+
+    def identify(self, duration: int = 5) -> bool:
+        ifr, evalue = self._ifreq_value()
+
+        evalue.cmd = ETHTOOL_PHYS_ID  # noqa pylint: disable=attribute-defined-outside-init
+        evalue.data = int(duration)  # noqa pylint: disable=attribute-defined-outside-init
+        try:
+            fcntl.ioctl(self.sock, SIOCETHTOOL, ifr)
+            return True
+        except OSError as exc:
+            if exc.errno == 95:
+                # operation not supported
+                return False
+            raise
